@@ -1,11 +1,175 @@
 {
-  "name": "sabaki-mini",
-  "version": "0.1.0",
-  "description": "SGF editor for Go, in the spirit of Sabaki, as an installable mobile-first web app (PWA).",
-  "type": "module",
-  "private": true,
+  "name": "sabaki",
+  "productName": "Sabaki",
+  "version": "0.60.2",
+  "description": "An elegant Go/Baduk/Weiqi board and SGF editor for a more civilized age.",
+  "author": "Yichuan Shen <shen.yichuan@gmail.com>",
+  "homepage": "http://sabaki.yichuanshen.de",
+  "license": "MIT",
+  "main": "./src/main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SabakiHQ/Sabaki"
+  },
+  "bugs": {
+    "url": "https://github.com/SabakiHQ/Sabaki/issues"
+  },
+  "build": {
+    "appId": "de.yichuanshen.sabaki",
+    "copyright": "Copyright © 2015-2026 Yichuan Shen",
+    "compression": "normal",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
+    },
+    "toolsets": {
+      "appimage": "1.0.2"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "artifactName": "sabaki-v${version}-linux-${arch}.${ext}"
+    },
+    "flatpak": {
+      "runtimeVersion": "23.08",
+      "baseVersion": "23.08",
+      "finishArgs": [
+        "--share=ipc",
+        "--socket=x11",
+        "--socket=wayland",
+        "--device=dri",
+        "--socket=pulseaudio",
+        "--share=network",
+        "--filesystem=home",
+        "--talk-name=org.freedesktop.Flatpak"
+      ],
+      "artifactName": "sabaki-v${version}-linux-${arch}-beta.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "notarize": true,
+      "category": "public.app-category.board-games",
+      "artifactName": "sabaki-v${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "artifactName": "sabaki-v${version}-win.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "sgf",
+        "name": "SGF",
+        "description": "Smart Game Format"
+      },
+      {
+        "ext": "ngf",
+        "name": "NGF",
+        "description": "wBaduk NGF"
+      },
+      {
+        "ext": "gib",
+        "name": "GIB",
+        "description": "Tygem GIB"
+      },
+      {
+        "ext": "ugf",
+        "name": "UGF",
+        "description": "PandaNET UGF"
+      }
+    ],
+    "files": [
+      "**/*",
+      "!**/{.github,.c9,scss,docs,test,tests,devtools,plugins,examples}${/*}",
+      "!ci${/*}",
+      "!src/{components,modules}${/*}",
+      "!engines",
+      "!node_modules",
+      "node_modules/@primer/octicons/build/svg/*",
+      "node_modules/@sabaki/deadstones/wasm/*",
+      "node_modules/@sabaki/shudan/css/*",
+      "node_modules/@sabaki/i18n/**/*",
+      "node_modules/dolm/**/*",
+      "node_modules/{iconv-lite,safer-buffer}/**/*",
+      "node_modules/pikaday/css/*"
+    ]
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "bracketSpacing": false,
+    "proseWrap": "always",
+    "trailingComma": "all",
+    "arrowParens": "always"
+  },
+  "dependencies": {
+    "@mariotacke/color-thief": "^3.0.1",
+    "@primer/octicons": "^19.29.1",
+    "@sabaki/boardmatcher": "^1.2.0",
+    "@sabaki/deadstones": "^2.2.0",
+    "@sabaki/go-board": "^1.4.1",
+    "@sabaki/gtp": "^3.1.0",
+    "@sabaki/i18n": "0.51.1-1",
+    "@sabaki/immutable-gametree": "^1.9.4",
+    "@sabaki/influence": "^1.2.2",
+    "@sabaki/sgf": "^3.5.0",
+    "@sabaki/shudan": "^1.7.1",
+    "argv-split": "^3.2.1",
+    "classnames": "^2.2.6",
+    "dolm": "^0.7.3-beta",
+    "fix-path": "<6.0.0",
+    "iconv-lite": "^0.7.2",
+    "jschardet": "^3.0.0",
+    "natsort": "^2.0.2",
+    "pikaday": "^1.8.0",
+    "preact": "^10.4.0",
+    "react-markdown": "^10.1.0",
+    "remark-breaks": "^4.0.0",
+    "rimraf": "^6.1.2",
+    "uuid": "^14.0.1",
+    "winston": "^3.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "concurrently": "^10.0.3",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.8.1",
+    "mocha": "^11.7.6",
+    "onchange": "^7.1.0",
+    "prettier": "3.8.1",
+    "tmp": "^0.2.7",
+    "tsx": "^4.23.0",
+    "webpack": "^5.108.4",
+    "webpack-cli": "^6.0.1"
+  },
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
-    "serve": "node tools/serve.js"
+    "test": "mocha --require tsx",
+    "start": "electron ./",
+    "bundle": "webpack --mode production",
+    "build": "npm run bundle && electron-builder --dir",
+    "format-base": "prettier \"**/*.{js,html,md}\" \"!{{dist,i18n}/**,bundle.js*}\"",
+    "format-check": "npm run format-base -- --check",
+    "format": "npm run format-base -- --write",
+    "watch-format": "onchange \"**/*.{js,html,md}\" \"!{{dist,i18n}/**,bundle.js*}\" -- prettier --write {{changed}}",
+    "watch": "concurrently \"webpack --mode development --watch\" \"npm run watch-format\"",
+    "dist:macos": "npm run bundle && electron-builder -m --x64 --arm64 --publish never",
+    "dist:linux": "npm run bundle && electron-builder -l --x64 --arm64 --publish never && node ./ci/normalizeArtifactNames.js",
+    "dist:flatpak": "npm run bundle && electron-builder -l flatpak --x64 --publish never",
+    "dist:win64": "npm run bundle && electron-builder -w --x64 --publish never && node ./ci/mv.js ./dist/sabaki-vx.x.x-win.exe ./dist/sabaki-vx.x.x-win-x64-setup.exe",
+    "dist:win64-portable": "npm run bundle && electron-builder -w portable --x64 --publish never && node ./ci/mv.js ./dist/sabaki-vx.x.x-win.exe ./dist/sabaki-vx.x.x-win-x64-portable.exe",
+    "dist:win": "npm run dist:win64 && npm run dist:win64-portable",
+    "i18n": "node ./ci/createI18n.js",
+    "gen:engine-transcripts": "node ./scripts/engine-transcripts/capture.mjs",
+    "test:e2e": "webpack --mode development && (command -v xvfb-run >/dev/null 2>&1 && xvfb-run npx playwright test || npx playwright test)",
+    "test:e2e:smoke": "webpack --mode development && (command -v xvfb-run >/dev/null 2>&1 && xvfb-run npx playwright test --project=smoke || npx playwright test --project=smoke)",
+    "test:e2e:headed": "webpack --mode development && npx playwright test"
   }
 }

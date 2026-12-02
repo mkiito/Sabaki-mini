@@ -1,0 +1,431 @@
+/* Phone layer for Sabaki. Loaded after Sabaki's own stylesheets. */
+
+:root {
+  --sw-top: 44px;
+  --sw-bottom: 52px;
+  --sw-bar: #1b1d1f;
+  --sw-bar-line: #2c2f33;
+  --sw-text: #e9e9e9;
+  --sw-dim: #9aa0a6;
+  --sw-accent: #6aa7ff;
+  --sw-danger: #ff7b72;
+  --sw-sheet: #23262a;
+  color-scheme: dark;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+body,
+button,
+a {
+  touch-action: manipulation;
+}
+
+/* Sabaki fills the window; leave room for the phone's top and bottom bars. */
+#mainlayout {
+  top: calc(var(--sw-top) + env(safe-area-inset-top)) !important;
+  bottom: calc(var(--sw-bottom) + env(safe-area-inset-bottom)) !important;
+  left: env(safe-area-inset-left) !important;
+  right: env(safe-area-inset-right) !important;
+}
+
+/* The bar between the board and the sidebar is easy to hit with a finger. */
+#mainlayout .resizer {
+  touch-action: none;
+}
+
+@media (orientation: portrait) and (max-width: 900px) {
+  #mainlayout .side > .resizer {
+    height: 26px !important;
+    top: -13px !important;
+  }
+}
+
+@media (orientation: landscape), (min-width: 901px) {
+  #mainlayout .side > .resizer {
+    width: 20px !important;
+  }
+}
+
+/* Top bar */
+
+.sw-topbar,
+.sw-bottombar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  background: var(--sw-bar);
+  color: var(--sw-text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sw-topbar {
+  top: 0;
+  height: calc(var(--sw-top) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border-bottom: 1px solid var(--sw-bar-line);
+}
+
+.sw-title {
+  flex: 1;
+  min-width: 0;
+  padding-right: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sw-bottombar {
+  bottom: 0;
+  height: calc(var(--sw-bottom) + env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-top: 1px solid var(--sw-bar-line);
+  justify-content: space-around;
+}
+
+.sw-topbar button,
+.sw-bottombar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.sw-bottombar button {
+  flex: 1;
+  max-width: 76px;
+  border-radius: 12px;
+}
+
+.sw-topbar button:active,
+.sw-bottombar button:active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sw-ico svg {
+  display: block;
+}
+
+/* Menu drawer */
+
+.sw-drawer-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.sw-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(88vw, 380px);
+  padding-left: env(safe-area-inset-left);
+  background: var(--sw-sheet);
+  color: var(--sw-text);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+  animation: sw-slide 0.16s ease-out;
+}
+
+@keyframes sw-slide {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+
+.sw-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: calc(var(--sw-top) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 4px 0 18px;
+  border-bottom: 1px solid var(--sw-bar-line);
+  font-size: 17px;
+}
+
+.sw-close {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--sw-dim);
+  font-size: 18px;
+}
+
+.sw-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-overflow-scrolling: touch;
+}
+
+.sw-section > summary,
+.sw-menu-list details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.sw-section > summary::-webkit-details-marker,
+.sw-menu-list details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sw-section > summary::after,
+.sw-menu-list details > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid var(--sw-dim);
+  border-bottom: 2px solid var(--sw-dim);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.sw-section[open] > summary::after,
+.sw-menu-list details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.sw-section {
+  border-bottom: 1px solid var(--sw-bar-line);
+}
+
+.sw-menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-menu-list .sw-menu-list {
+  padding-left: 14px;
+}
+
+.sw-menu-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 18px 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--sw-text);
+  font-size: 16px;
+  text-align: left;
+}
+
+.sw-menu-list button:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sw-menu-list button:disabled {
+  color: #5d6268;
+}
+
+.sw-check {
+  flex: none;
+  width: 26px;
+  color: var(--sw-accent);
+  font-weight: 700;
+}
+
+.sw-separator {
+  height: 1px;
+  margin: 6px 12px;
+  background: var(--sw-bar-line);
+}
+
+/* Context menu */
+
+.sw-popup-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+}
+
+.sw-popup {
+  position: absolute;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--sw-sheet);
+  color: var(--sw-text);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Dialogs */
+
+.sw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.sw-dialog {
+  width: min(100%, 420px);
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--sw-sheet);
+  color: var(--sw-text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sw-dialog h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.sw-dialog label {
+  display: block;
+}
+
+.sw-dialog label span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--sw-dim);
+  font-size: 13px;
+}
+
+.sw-dialog input[type='text'] {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #44484d;
+  border-radius: 10px;
+  background: #15171a;
+  color: var(--sw-text);
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.sw-message {
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sw-warning .sw-message::before,
+.sw-error .sw-message::before {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.sw-error .sw-message {
+  color: var(--sw-danger);
+}
+
+.sw-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.sw-message + .sw-buttons {
+  margin-top: 0;
+}
+
+.sw-buttons button {
+  min-width: 96px;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid #44484d;
+  border-radius: 10px;
+  background: #2f3338;
+  color: var(--sw-text);
+  font-size: 16px;
+}
+
+.sw-buttons button.sw-primary {
+  border-color: transparent;
+  background: var(--sw-accent);
+  color: #0b1626;
+  font-weight: 600;
+}
+
+.sw-hidden {
+  position: fixed;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sw-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--sw-bottom) + env(safe-area-inset-bottom) + 14px);
+  z-index: 11000;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: rgba(20, 22, 24, 0.94);
+  color: var(--sw-text);
+  font-size: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sabaki's own controls are small; give fingers more room where it is cheap to do so. */
+
+@media (pointer: coarse) {
+  .drawer input[type='text'],
+  .drawer input[type='number'],
+  .drawer select {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-drawer {
+    animation: none;
+  }
+}
