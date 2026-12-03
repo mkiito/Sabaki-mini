@@ -26,6 +26,10 @@ jobs:
       # --ignore-scripts: do not download the desktop Electron program, it is not needed.
       - run: npm ci --ignore-scripts
 
+      # A browser has no Buffer or EventEmitter of its own. Sabaki's lock file only lists
+      # them for other systems, so add them here without changing the lock file.
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund buffer@6.0.3 events@3.3.0
+
       - name: Test the browser stand-ins
         run: node --test "web/test/*.test.js"
 
