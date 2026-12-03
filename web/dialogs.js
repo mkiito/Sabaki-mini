@@ -356,8 +356,17 @@ function openMainMenu() {
 
   const menu = require('../src/menu.js')
 
-  // Sabaki's engine support needs programs that only run on a computer.
+  // Sabaki's engine support needs programs that only run on a computer,
+  // and this menu is always shown, so there is nothing to toggle.
+  const i18n = require('../src/i18n.js')
+  const menuBarLabel = i18n.t('menu.view', 'Toggle Menu &Bar')
   const template = menu.get(menuProps).filter((item) => item.id !== 'engines')
+
+  for (const item of template) {
+    if (item.id === 'view') {
+      item.submenu = item.submenu.filter((x) => x.label !== menuBarLabel)
+    }
+  }
 
   const select = (item) => {
     closeMainMenu()

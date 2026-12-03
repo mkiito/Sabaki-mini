@@ -17,6 +17,12 @@ const patches = [
     from: "id: 'mainlayout',",
     to: "id: 'mainlayout',\n        vertical: window.__swVertical ? window.__swVertical() : false,",
   },
+  {
+    file: /src[\\/]components[\\/]App\.js$/,
+    reason: 'Only ask "leave this page?" when there are changes that would be lost.',
+    from: "evt.returnValue = ' '",
+    to: "if (sabaki.generateTreeHash() === sabaki.treeHash) return\n\n      evt.returnValue = ' '",
+  },
 ]
 
 module.exports = function patchLoader(source) {

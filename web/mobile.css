@@ -232,6 +232,13 @@ a {
   padding-left: 14px;
 }
 
+.sw-menu-list details > summary {
+  min-height: 48px;
+  padding: 0 18px 0 38px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
 .sw-menu-list button {
   display: flex;
   align-items: center;
@@ -313,6 +320,9 @@ a {
 .sw-dialog h2 {
   margin: 0 0 14px;
   font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .sw-dialog label {
@@ -412,6 +422,327 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-height: 520px) {
+  :root {
+    --sw-top: 36px;
+    --sw-bottom: 44px;
+  }
+
+  .sw-topbar button,
+  .sw-bottombar button {
+    height: 40px;
+  }
+}
+
+/* Sabaki's sheets (game info, preferences, ...) were drawn for a wide window with fixed heights
+   and buttons pinned to corners. On a phone they become scrollable sheets as tall as their content. */
+
+@media (max-width: 700px), (max-height: 520px) {
+  .drawer:not(#gamechooser) {
+    top: auto !important;
+    bottom: 0 !important;
+    height: auto !important;
+    max-height: calc(100% - var(--sw-top) - env(safe-area-inset-top) - 8px) !important;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    transform: translateY(110%) !important;
+  }
+
+  .drawer:not(#gamechooser).show {
+    transform: none !important;
+  }
+
+  .drawer h2 {
+    margin: 0 0 10px;
+    font-size: 20px;
+  }
+
+  /* Buttons that were pinned to a corner follow the content instead. */
+  #info form > p,
+  #preferences form > p:last-child,
+  #cleanmarkup form > p:last-child,
+  #advancedproperties form > p:last-child {
+    position: static !important;
+    margin: 14px 0 0 !important;
+    text-align: right;
+  }
+
+  /* Game info: black player, who moves next, white player, in one row */
+  #info section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 8px;
+    margin: 0 0 16px;
+  }
+
+  #info section > span {
+    display: flex;
+    min-width: 0;
+  }
+
+  #info section .menu {
+    display: none;
+  }
+
+  #info section .current-player {
+    margin: 0;
+  }
+
+  #info section input {
+    box-sizing: border-box;
+    min-width: 0;
+    width: auto !important;
+  }
+
+  #info section input[name^='rank'] {
+    flex: 0 0 4.3em;
+  }
+
+  #info section input[name^='name'] {
+    flex: 1 1 0;
+  }
+
+  /* Game info: one row per field */
+  #info ul {
+    height: auto !important;
+    margin: 0;
+    column-count: 1 !important;
+  }
+
+  #info ul > li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+  }
+
+  #info ul > li > label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+
+  #info ul > li > label:has(input[name^='size-']) {
+    flex: 0 0 auto;
+  }
+
+  #info label span {
+    flex: 0 0 7.4em;
+    width: auto;
+    margin-right: 8px;
+  }
+
+  #info ul input,
+  #info ul select {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none !important;
+    width: auto !important;
+  }
+
+  #info ul input[name='komi'],
+  #info ul input[name^='size-'] {
+    flex: 0 0 4.4em;
+    width: 4.4em !important;
+  }
+
+  #info ul > li > span {
+    padding: 0 2px;
+  }
+
+  /* Preferences: one column, long labels wrap. Themes and engines are programs and
+     files on a computer; here there is only the general tab, so its tab bar goes away. */
+  #preferences .tab-bar {
+    display: none;
+  }
+
+  #preferences .tab-content > div {
+    padding-top: 0;
+  }
+
+  #preferences form > div.general ul,
+  #preferences form > div.general ul:not(:nth-child(even)) {
+    float: none;
+    width: auto;
+    margin: 0 0 4px;
+  }
+
+  #preferences form ul li,
+  #cleanmarkup form ul li {
+    margin: 0 0 10px;
+  }
+
+  #preferences form > div.general ul li label {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  #preferences form > div.general ul li.select label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  #preferences form > div label select {
+    margin: 0;
+  }
+
+  #preferences form > div.themes .userpaths {
+    display: block;
+  }
+
+  #preferences .path-input-item label {
+    flex-wrap: wrap;
+    gap: 4px 0;
+  }
+
+  #preferences .path-input-item label span {
+    width: 100%;
+    text-align: left;
+  }
+
+  #preferences .path-input-item input {
+    margin-left: 0;
+  }
+
+  #preferences form > div.themes .install {
+    position: static;
+    margin-top: 10px;
+  }
+
+  /* Clean markup: one column */
+  #cleanmarkup form ul {
+    float: none !important;
+    width: auto !important;
+    padding-top: 0;
+    margin: 0 0 6px;
+  }
+
+  /* SGF properties: a list that scrolls, then buttons */
+  #advancedproperties form {
+    position: static !important;
+    display: block !important;
+  }
+
+  .engines-list,
+  .properties-list {
+    height: 45vh;
+  }
+
+  #advancedproperties form > p:last-child .add {
+    float: none;
+    margin-right: 6px;
+  }
+
+  /* Score */
+  #score .tab-bar {
+    position: static;
+    margin: 0 0 8px;
+    text-align: left;
+  }
+
+  #score h2 {
+    margin-bottom: 6px;
+  }
+
+  #score table {
+    margin: 6px 0;
+    table-layout: fixed;
+  }
+
+  #score th,
+  #score td {
+    padding: 8px 3px;
+  }
+
+  #score th {
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: 9.5px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  #score th:first-child {
+    width: 40px;
+  }
+
+  #score td {
+    font-size: 16px;
+  }
+
+  #score .result {
+    display: inline-block;
+    margin: 0 .5em 8px 0;
+  }
+
+  /* Game chooser */
+  #gamechooser h2 {
+    padding: 18px 14px;
+    font-size: 20px;
+  }
+
+  #gamechooser > input {
+    top: 16px;
+    right: 14px;
+    width: 8.5em;
+  }
+
+  #gamechooser > p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgb(38, 41, 44);
+    box-sizing: border-box;
+  }
+
+  #gamechooser button.dropdown {
+    float: none;
+    margin: 0;
+  }
+
+  #gamechooser .games-list {
+    top: 62px;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* The bars at the bottom of the board hold more than fits in one line. */
+  #bar #scoring,
+  #bar #estimator {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding: 0 40px 0 200px;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  #bar #guess {
+    padding: 0 40px 0 12px;
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 430px) {
+  #gamechooser .games-list {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Sabaki's own controls are small; give fingers more room where it is cheap to do so. */
