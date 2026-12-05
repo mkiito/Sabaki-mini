@@ -21,7 +21,7 @@
     <link rel="stylesheet" type="text/css" href="./mobile.css" />
 
     <script>
-      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.SabakiAndroid) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('./sw.js').catch(function () {})
         })

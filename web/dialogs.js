@@ -6,6 +6,7 @@
 const fs = require('./shims/fs.js')
 const path = require('./shims/path.js')
 const {ipcRenderer} = require('./shims/electron.js')
+const native = require('./native.js')
 
 const strings = {
   en: {
@@ -223,6 +224,11 @@ async function showSaveDialog(options = {}) {
   const extensions = filters.length > 0 ? filters[0].extensions || [] : []
   const extension = extensions.find((x) => x !== '*') || 'sgf'
   const suggested = options.defaultPath ? path.basename(options.defaultPath) : `game.${extension}`
+
+  // The Android app shows its own "Save as" window afterwards, with this name filled in.
+  if (native.isAndroid()) {
+    return {canceled: false, filePath: `/downloads/${suggested}`}
+  }
 
   const answer = await promptText({
     title: L('saveTitle'),

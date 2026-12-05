@@ -4,8 +4,9 @@
 // `window.sabaki`; this file builds the same thing out of browser features.
 
 const fs = require('./shims/fs.js')
-const {clipboard, app} = require('./shims/electron.js')
+const {clipboard, app, shell} = require('./shims/electron.js')
 const dialogs = require('./dialogs.js')
+const native = require('./native.js')
 
 // Sabaki asks for `require` to find out where it is running; there are no Node modules here.
 window.require = function (name) {
@@ -60,6 +61,9 @@ HTMLMediaElement.prototype.play = function (...args) {
 
 // Saving a file on the phone means downloading it.
 fs.__onDownload((name, bytes) => {
+  // In the Android app the phone itself asks where to save the file.
+  if (native.isAndroid()) return native.saveFile(name, bytes)
+
   const url = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}))
   const link = document.createElement('a')
 
@@ -157,9 +161,7 @@ window.sabaki = {
   },
 
   shell: {
-    openExternal: async (url) => {
-      window.open(url, '_blank', 'noopener')
-    },
+    openExternal: async (url) => shell.openExternal(url),
     showItemInFolder: noop,
   },
 

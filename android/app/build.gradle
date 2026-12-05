@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.mkiito.sabaki'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.mkiito.sabaki'
+        minSdk 24
+        targetSdk 34
+
+        // Every build gets a higher number, so a new APK installs over the old one.
+        versionCode Integer.parseInt(System.getenv('SABAKI_VERSION_CODE') ?: '1')
+        versionName System.getenv('SABAKI_VERSION_NAME') ?: '0.60.2'
+    }
+
+    // This key is only here so that new versions of the app can be installed over old ones.
+    // It is not secret and protects nothing.
+    signingConfigs {
+        release {
+            storeFile file('../sabaki-release.p12')
+            storeType 'pkcs12'
+            storePassword 'sabaki-mini'
+            keyAlias 'sabaki'
+            keyPassword 'sabaki-mini'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

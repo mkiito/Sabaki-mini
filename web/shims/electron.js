@@ -4,6 +4,7 @@
 // The window-level features live in web/preload.js (window.sabaki).
 
 const EventEmitter = require('events')
+const native = require('../native.js')
 
 class IpcRenderer extends EventEmitter {
   constructor() {
@@ -54,6 +55,11 @@ const clipboard = {
   writeText(text) {
     text = String(text)
 
+    if (native.isAndroid()) {
+      native.writeClipboard(text)
+      return Promise.resolve()
+    }
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).catch(() => copyWithTextarea(text))
     }
@@ -64,6 +70,8 @@ const clipboard = {
 
   // Reading is asynchronous in a browser (Electron's was not).
   async readText() {
+    if (native.isAndroid()) return native.readClipboard()
+
     try {
       return await navigator.clipboard.readText()
     } catch (err) {
@@ -74,7 +82,9 @@ const clipboard = {
 
 const shell = {
   openExternal(url) {
-    window.open(url, '_blank', 'noopener')
+    if (native.isAndroid()) native.openExternal(url)
+    else window.open(url, '_blank', 'noopener')
+
     return Promise.resolve()
   },
 

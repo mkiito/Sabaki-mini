@@ -208,9 +208,61 @@ portrait.addEventListener('change', async () => {
   sabaki().setState({})
 })
 
+// "Back" (the phone's button or the browser's) should close whatever is open (a menu, a window,
+// a sheet, a mode) and leave the app only when nothing is. Each open thing gets one history entry,
+// and going back to it is answered like the Escape key.
+function layerCount() {
+  const {state} = sabaki()
+  let count = document.querySelectorAll('.sw-popup-layer, .sw-overlay, .sw-drawer-layer').length
+
+  if (state.openDrawer != null) count++
+  if (state.mode !== 'play') count++
+
+  return count
+}
+
+function installBackStack() {
+  let pushed = 0
+  let waitingForPop = false
+
+  const sync = () => {
+    if (waitingForPop) return
+
+    const wanted = layerCount()
+
+    while (pushed < wanted) history.pushState({sabakiLayer: ++pushed}, '')
+
+    if (pushed > wanted) {
+      // Something was closed with its own button: drop the extra entries again.
+      const extra = pushed - wanted
+
+      pushed = wanted
+      waitingForPop = true
+      setTimeout(() => (waitingForPop = false), 600)
+      history.go(-extra)
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (waitingForPop) {
+      waitingForPop = false
+      return
+    }
+
+    pushed = Math.max(0, pushed - 1)
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}),
+    )
+  })
+
+  setInterval(sync, 150)
+}
+
 function init() {
   document.body.append(buildTopBar(), buildBottomBar())
   installTouchDrag('.resizer, #graph, #winrategraph, .slider')
+  installBackStack()
 }
 
 // Sabaki draws itself straight into <body> and would throw away anything added before that,

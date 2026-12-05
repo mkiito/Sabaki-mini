@@ -1,0 +1,91 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      # Same as in web.yml: the browser needs Buffer and EventEmitter of its own.
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund buffer@6.0.3 events@3.3.0
+
+      - name: Build the web app
+        run: |
+          npx webpack --config web/webpack.config.js --mode production
+          node web/build-static.js
+
+      # The Android app is a WebView that shows these same files from inside the app.
+      - name: Put the web app into the Android project
+        run: |
+          rm -rf android/app/src/main/assets/www
+          mkdir -p android/app/src/main/assets
+          cp -r dist android/app/src/main/assets/www
+          rm -f android/app/src/main/assets/www/sw.js
+          find android/app/src/main/assets/www -type f | wc -l
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          SABAKI_VERSION_CODE: ${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Name the APK
+        run: |
+          ls -la android/app/build/outputs/apk/release/
+          cp android/app/build/outputs/apk/release/app-release.apk Sabaki.apk
+          ls -la Sabaki.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sabaki-apk
+          path: Sabaki.apk
+          retention-days: 14
+
+      - name: Publish the APK as a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Sabaki для Android (неофициальный порт [Sabaki](https://github.com/SabakiHQ/Sabaki)).
+
+          **Как установить**
+          1. Скачайте файл **Sabaki.apk** (раздел Assets ниже).
+          2. Откройте скачанный файл. Если телефон спросит, разрешите установку из этого источника.
+          3. Если Google Play Protect предупредит о неизвестном приложении, нажмите «Всё равно установить».
+
+          Дальше файлы .sgf открываются нажатием в файловом менеджере («Открыть с помощью» → Sabaki) или через «Поделиться».
+          NOTES
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Sabaki для Android" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release upload android Sabaki.apk --clobber
