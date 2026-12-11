@@ -7,6 +7,7 @@ const fs = require('./shims/fs.js')
 const {clipboard, app, shell} = require('./shims/electron.js')
 const dialogs = require('./dialogs.js')
 const native = require('./native.js')
+const themes = require('./themes.js')
 
 // Sabaki asks for `require` to find out where it is running; there are no Node modules here.
 window.require = function (name) {
@@ -77,6 +78,22 @@ fs.__onDownload((name, bytes) => {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
   dialogs.toast(`${name} ↓`)
 })
+
+// A theme or picture that does not fit in the browser's storage still works until the app is
+// closed; say so once in a while instead of letting it vanish without a word.
+let lastStorageWarning = 0
+
+fs.__onPersistError(() => {
+  if (Date.now() - lastStorageWarning < 20000) return
+
+  lastStorageWarning = Date.now()
+  dialogs.toast(dialogs.L('storageFull'), 7000)
+})
+
+// Themes and pictures live in the in-memory file system, which a style sheet cannot read from;
+// ThemeManager (patched in patch-loader.js) asks for blob: addresses instead.
+window.__swThemeHref = themes.cssHref
+window.__swUrl = themes.urlFor
 
 const noop = async () => {}
 

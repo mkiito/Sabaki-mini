@@ -2,20 +2,29 @@
 
 // A small in-memory file system with the parts of Node's `fs` that Sabaki uses.
 // A browser has no disk to read from, so:
-//   /userdata/*  settings and styles. Kept in localStorage between visits.
+//   /userdata/*  settings, styles, themes, pictures. Kept in localStorage between visits.
 //   /uploads/*   files the person opened. Kept in memory.
 //   elsewhere    writing a file there hands it to the phone as a download.
+// As in Electron, an .asar file (a packed folder, which is what a Sabaki theme is) can be read
+// like a folder.
 
 const path = require('./path')
+const asar = require('./asar')
 const {Buffer} = require('buffer')
 
-const STORAGE_KEY = 'sabaki-web:userdata'
 const USERDATA = '/userdata'
+
+// Settings are small and must never be lost, so they are saved apart from themes and pictures:
+// if those do not fit in the browser's storage, the settings are still kept.
+const STORAGE_KEY = 'sabaki-web:userdata'
+const BULK_KEY = 'sabaki-web:userdata-bulk'
+const BULK_FOLDERS = [USERDATA + '/themes/', USERDATA + '/images/']
 
 const files = new Map() // absolute path -> Uint8Array
 const mtimes = new Map()
 const dirs = new Set(['/'])
-const hooks = {onDownload: null}
+const archives = new Map() // path of an .asar file -> {bytes, index}
+const hooks = {onDownload: null, onPersistError: null}
 
 const constants = {F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1}
 
@@ -66,31 +75,80 @@ function isInternal(full) {
   return isUserData(full) || full.startsWith('/i18n/')
 }
 
-function persist() {
+function isBulk(full) {
+  return BULK_FOLDERS.some((folder) => full.startsWith(folder))
+}
+
+function collect(bulk) {
+  const data = {}
+
+  for (const [p, bytes] of files) {
+    if (isUserData(p) && isBulk(p) === bulk) data[p] = Buffer.from(bytes).toString('base64')
+  }
+
+  return data
+}
+
+function save(key, data) {
   try {
-    const data = {}
-
-    for (const [p, bytes] of files) {
-      if (isUserData(p)) data[p] = Buffer.from(bytes).toString('base64')
+    if (key === BULK_KEY && Object.keys(data).length === 0) {
+      localStorage.removeItem(key)
+    } else {
+      localStorage.setItem(key, JSON.stringify(data))
     }
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
   } catch (err) {
-    // Storage may be full or blocked; Sabaki then simply forgets the settings.
+    // Storage may be full or blocked. Only a theme or picture that does not fit is worth telling about.
+    if (key === BULK_KEY && hooks.onPersistError) hooks.onPersistError(err)
   }
 }
 
-function restore() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+// `full` is the file that changed (null: several). Only the part of the storage it lives in is
+// written again, so changing a setting does not re-save a whole theme.
+function persist(full = null) {
+  if (full == null || !isBulk(full)) save(STORAGE_KEY, collect(false))
+  if (full == null || isBulk(full)) save(BULK_KEY, collect(true))
+}
 
-    for (const p in data) {
-      mkdirp(path.dirname(p))
-      files.set(p, new Uint8Array(Buffer.from(data[p], 'base64')))
-      mtimes.set(p, Date.now())
+function restore() {
+  for (const key of [STORAGE_KEY, BULK_KEY]) {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || '{}')
+
+      for (const p in data) {
+        if (!isUserData(p)) continue
+
+        mkdirp(path.dirname(p))
+        files.set(p, new Uint8Array(Buffer.from(data[p], 'base64')))
+        mtimes.set(p, Date.now())
+      }
+    } catch (err) {
+      // No storage, or damaged data: start with an empty folder.
     }
-  } catch (err) {
-    // No storage, or damaged data: start with an empty folder.
+  }
+}
+
+// Where `full` is an .asar file, or a file or folder inside one, says which and where inside.
+function inArchive(full) {
+  const match = /^(.*?\.asar)(?:\/(.*))?$/i.exec(full)
+  if (!match) return null
+
+  const bytes = files.get(match[1])
+  if (!bytes) return null
+
+  let cached = archives.get(match[1])
+
+  if (!cached || cached.bytes !== bytes) {
+    cached = {bytes, index: asar.parseAsar(bytes)}
+    archives.set(match[1], cached)
+  }
+
+  if (!cached.index) return null
+
+  return {
+    bytes,
+    entries: cached.index.entries,
+    rel: (match[2] || '').replace(/\/+$/, ''),
+    mtime: mtimes.get(match[1]) || 0,
   }
 }
 
@@ -112,6 +170,9 @@ function makeStats(isDir, size, mtime) {
 function existsSync(p) {
   try {
     const full = abs(p)
+    const archive = inArchive(full)
+
+    if (archive) return archive.entries.has(archive.rel)
     return files.has(full) || dirs.has(full)
   } catch (err) {
     return false
@@ -120,6 +181,15 @@ function existsSync(p) {
 
 function statSync(p, options) {
   const full = abs(p)
+  const archive = inArchive(full)
+
+  if (archive) {
+    const entry = archive.entries.get(archive.rel)
+
+    if (entry) return makeStats(entry.dir, entry.dir ? 0 : entry.size, archive.mtime)
+    if (options && options.throwIfNoEntry === false) return undefined
+    throw fail('ENOENT', 'stat', p, 'no such file or directory')
+  }
 
   if (files.has(full)) {
     return makeStats(false, files.get(full).length, mtimes.get(full) || 0)
@@ -159,6 +229,36 @@ function mkdirSync(p, options) {
 
 function readdirSync(p, options) {
   const full = abs(p)
+  const archive = inArchive(full)
+
+  if (archive) {
+    const folder = archive.entries.get(archive.rel)
+
+    if (!folder) throw fail('ENOENT', 'scandir', p, 'no such file or directory')
+    if (!folder.dir) throw fail('ENOTDIR', 'scandir', p, 'not a directory')
+
+    const prefix = archive.rel === '' ? '' : archive.rel + '/'
+    const children = []
+
+    for (const [rel, entry] of archive.entries) {
+      if (rel === '' || !rel.startsWith(prefix)) continue
+
+      const name = rel.slice(prefix.length)
+      if (!name.includes('/')) children.push({name, isDir: entry.dir})
+    }
+
+    children.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+
+    if (options && options.withFileTypes) {
+      return children.map(({name, isDir}) => ({
+        name,
+        isFile: () => !isDir,
+        isDirectory: () => isDir,
+      }))
+    }
+
+    return children.map((x) => x.name)
+  }
 
   if (files.has(full)) throw fail('ENOTDIR', 'scandir', p, 'not a directory')
   if (!dirs.has(full)) throw fail('ENOENT', 'scandir', p, 'no such file or directory')
@@ -188,7 +288,19 @@ function readdirSync(p, options) {
 
 function readFileSync(p, options) {
   const full = abs(p)
-  const bytes = files.get(full)
+  const archive = inArchive(full)
+  let bytes
+
+  if (archive) {
+    const entry = archive.entries.get(archive.rel)
+
+    if (!entry) throw fail('ENOENT', 'open', p, 'no such file or directory')
+    if (entry.dir) throw fail('EISDIR', 'read', p, 'illegal operation on a directory')
+
+    bytes = archive.bytes.subarray(entry.start, entry.start + entry.size)
+  } else {
+    bytes = files.get(full)
+  }
 
   if (bytes == null) {
     if (dirs.has(full)) throw fail('EISDIR', 'read', p, 'illegal operation on a directory')
@@ -221,7 +333,7 @@ function writeFileSync(p, data, options) {
   files.set(full, toBytes(data, encodingOf(options)))
   mtimes.set(full, Date.now())
 
-  if (isUserData(full)) persist()
+  if (isUserData(full)) persist(full)
   else if (!isInternal(full) && hooks.onDownload) {
     hooks.onDownload(path.basename(full), files.get(full))
   }
@@ -250,7 +362,7 @@ function unlinkSync(p) {
   }
 
   mtimes.delete(full)
-  if (isUserData(full)) persist()
+  if (isUserData(full)) persist(full)
 }
 
 function rmSync(p, options = {}) {
@@ -321,6 +433,11 @@ function onDownload(callback) {
   hooks.onDownload = callback
 }
 
+function onPersistError(callback) {
+  // Called when a theme or picture does not fit in the browser's storage.
+  hooks.onPersistError = callback
+}
+
 for (const dir of [USERDATA, USERDATA + '/themes', '/uploads', '/downloads', '/i18n']) {
   mkdirp(dir)
 }
@@ -350,4 +467,5 @@ module.exports = {
   promises,
   __register: register,
   __onDownload: onDownload,
+  __onPersistError: onPersistError,
 }

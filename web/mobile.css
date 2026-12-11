@@ -558,10 +558,19 @@ a {
     padding: 0 2px;
   }
 
-  /* Preferences: one column, long labels wrap. Themes and engines are programs and
-     files on a computer; here there is only the general tab, so its tab bar goes away. */
+  /* Preferences: one column, long labels wrap. There are no engines (they are programs on a
+     computer), so only the General and Themes tabs are shown. */
   #preferences .tab-bar {
+    margin: 0 0 10px;
+    padding: 0;
+  }
+
+  #preferences .tab-bar li.engines {
     display: none;
+  }
+
+  #preferences .tab-bar li a {
+    padding: 6px 16px;
   }
 
   #preferences .tab-content > div {

@@ -23,6 +23,24 @@ const patches = [
     from: "evt.returnValue = ' '",
     to: "if (sabaki.generateTreeHash() === sabaki.treeHash) return\n\n      evt.returnValue = ' '",
   },
+  {
+    file: /src[\\/]setting\.js$/,
+    reason: 'Node can load a .json file with require; a browser has to read and parse it.',
+    from: 'Object.assign({}, require(packagePath(x)), {',
+    to: "Object.assign({}, JSON.parse(fs.readFileSync(packagePath(x), 'utf8').replace(/^\\uFEFF/, '')), {",
+  },
+  {
+    file: /src[\\/]components[\\/]ThemeManager\.js$/,
+    reason: 'A theme is a folder in the in-memory file system, so its style sheet is handed to the page as a blob: address.',
+    from: "href: join(currentTheme.path, currentTheme.main || 'styles.css'),",
+    to: "href: window.__swThemeHref(join(currentTheme.path, currentTheme.main || 'styles.css')),",
+  },
+  {
+    file: /src[\\/]components[\\/]ThemeManager\.js$/,
+    reason: 'The same for the pictures picked in Preferences (stones, board, background).',
+    from: 'this.setState({[data[key]]: setting.get(key)})',
+    to: "this.setState({\n        [data[key]]:\n          key === 'theme.current' ? setting.get(key) : window.__swUrl(setting.get(key)),\n      })",
+  },
 ]
 
 module.exports = function patchLoader(source) {

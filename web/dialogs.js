@@ -7,6 +7,7 @@ const fs = require('./shims/fs.js')
 const path = require('./shims/path.js')
 const {ipcRenderer} = require('./shims/electron.js')
 const native = require('./native.js')
+const zip = require('./zip.js')
 
 const strings = {
   en: {
@@ -16,6 +17,8 @@ const strings = {
     fileName: 'File name',
     save: 'Save',
     cancel: 'Cancel',
+    storageFull:
+      'Not enough storage space in the app: this works for now, but will be gone after the app is closed.',
   },
   ru: {
     menu: 'Меню',
@@ -24,6 +27,8 @@ const strings = {
     fileName: 'Имя файла',
     save: 'Сохранить',
     cancel: 'Отмена',
+    storageFull:
+      'В памяти приложения не хватило места: сейчас это работает, но после закрытия приложения пропадёт.',
   },
 }
 
@@ -159,6 +164,37 @@ async function registerUpload(file) {
   return filename
 }
 
+// A file chosen in an "open file" window. Games stay in memory, but a theme or a picture is
+// something Sabaki is going to use later, so it gets special treatment.
+async function registerChoice(file) {
+  const name = file.name.replace(/[\\/]+/g, '_') || 'game.sgf'
+
+  // A theme is usually downloaded as a .zip with the .asar inside, and the .asar is what
+  // Sabaki installs. Take it out, so the .zip can be chosen as it is.
+  if (/\.zip$/i.test(name)) {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const [theme] = await zip.readZip(bytes, /\.asar$/i)
+
+    if (theme) {
+      const filename = `/uploads/${theme.name.split(/[\\/]/).pop()}`
+
+      fs.__register(filename, theme.bytes)
+      return filename
+    }
+  }
+
+  // A picture picked in Preferences (stones, board, background) must still be there next time.
+  if (/\.(?:png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(name)) {
+    const filename = `/userdata/images/${name}`
+
+    fs.mkdirSync('/userdata/images', {recursive: true})
+    fs.writeFileSync(filename, new Uint8Array(await file.arrayBuffer()))
+    return filename
+  }
+
+  return registerUpload(file)
+}
+
 function showOpenDialog(options = {}) {
   return new Promise((resolve) => {
     const properties = options.properties || []
@@ -203,7 +239,7 @@ function showOpenDialog(options = {}) {
 
       try {
         const filePaths = []
-        for (const file of input.files) filePaths.push(await registerUpload(file))
+        for (const file of input.files) filePaths.push(await registerChoice(file))
 
         finish({canceled: false, filePaths})
       } catch (err) {
@@ -424,14 +460,14 @@ function openMainMenu() {
 
 let toastTimer = 0
 
-function toast(text) {
+function toast(text, milliseconds = 3200) {
   document.querySelectorAll('.sw-toast').forEach((x) => x.remove())
 
   const node = el('div', {class: 'sw-toast', role: 'status', text})
 
   document.body.append(node)
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => node.remove(), 3200)
+  toastTimer = setTimeout(() => node.remove(), milliseconds)
 }
 
 module.exports = {
