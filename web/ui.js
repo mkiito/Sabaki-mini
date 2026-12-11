@@ -243,6 +243,18 @@ function installBackStack() {
     }
   }
 
+  // Sabaki makes buttons out of links with href="#" (the tabs in Preferences, for one).
+  // Following such a link fires popstate, which would look like the Back button and close
+  // whatever is open, so a link like that is not followed.
+  document.addEventListener(
+    'click',
+    (evt) => {
+      const link = evt.target instanceof Element ? evt.target.closest('a[href^="#"]') : null
+      if (link) evt.preventDefault()
+    },
+    true,
+  )
+
   window.addEventListener('popstate', () => {
     if (waitingForPop) {
       waitingForPop = false
