@@ -1,0 +1,52 @@
+name: Preview build
+
+# Builds the web app from the probe-ci branch and puts it on the ci-logs branch, so it can be
+# tried out before it goes to main (and so to the public site and the Android download).
+
+on:
+  push:
+    branches: [probe-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund buffer@6.0.3 events@3.3.0
+
+      - name: Test the browser stand-ins
+        run: node --test "web/test/*.test.js"
+
+      - name: Build
+        run: |
+          npx webpack --config web/webpack.config.js --mode production
+          node web/build-static.js
+          du -sh dist
+
+      - name: Put the build on the ci-logs branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b ci-logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Preview of ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
