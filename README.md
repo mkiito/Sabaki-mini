@@ -20,7 +20,7 @@ Unofficial port of [Sabaki](https://github.com/SabakiHQ/Sabaki) 0.60.2 (a Go / W
 
 Скачать: <https://github.com/mkiito/Sabaki-mini/releases/download/android/Sabaki.apk> (страница релиза: <https://github.com/mkiito/Sabaki-mini/releases/tag/android>). Откройте скачанный файл и разрешите установку; если Google Play Protect предупредит, нажмите «Всё равно установить».
 
-Приложение собирается на GitHub (`.github/workflows/apk.yml`) из папки `android/`. Ключ подписи `android/sabaki-release.p12` лежит в репозитории специально: он нужен только для того, чтобы новые версии устанавливались поверх старых, и ничего не защищает.
+Приложение собирается на GitHub (`.github/workflows/apk.yml`) из папки `android/`. Его подписывает секретный ключ: он хранится только в «секретах» репозитория (Settings → Secrets and variables → Actions → `SIGNING_KEY`), в коде его нет, поэтому поддельное «обновление» телефон не примет. Перед выпуском сборка проверяет, что APK подписан именно этим ключом: отпечаток его сертификата записан в `android/signing-certificate.sha256`. Если секрета нет, сборка останавливается и ничего не выпускает. Если ключ когда-нибудь придётся заменить, приложение нужно будет один раз удалить с телефона и поставить заново.
 
 ## Что отличается от компьютерной версии
 

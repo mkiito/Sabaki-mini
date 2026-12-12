@@ -7,3 +7,9 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/src/main/assets/www/
+
+# Signing keys are secret and must never be committed (the app is signed with the SIGNING_KEY secret)
+*.p12
+*.jks
+*.keystore
+SIGNING_KEY*

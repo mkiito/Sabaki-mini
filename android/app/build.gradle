@@ -16,22 +16,29 @@ android {
         versionName System.getenv('SABAKI_VERSION_NAME') ?: '0.60.2'
     }
 
-    // This key is only here so that new versions of the app can be installed over old ones.
-    // It is not secret and protects nothing.
+    // The key that signs the app is secret and is not in this repository: the build gets it from
+    // the environment (see .github/workflows/apk.yml and android/ci-key.sh). Without it the release
+    // APK stays unsigned, and the workflow stops instead of publishing it.
+    def keystore = System.getenv('SABAKI_KEYSTORE')
+
     signingConfigs {
         release {
-            storeFile file('../sabaki-release.p12')
-            storeType 'pkcs12'
-            storePassword 'sabaki-mini'
-            keyAlias 'sabaki'
-            keyPassword 'sabaki-mini'
+            if (keystore) {
+                storeFile file(keystore)
+                storeType 'pkcs12'
+                storePassword System.getenv('SABAKI_KEYSTORE_PASSWORD')
+                keyAlias 'sabaki'
+                keyPassword System.getenv('SABAKI_KEYSTORE_PASSWORD')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (keystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
