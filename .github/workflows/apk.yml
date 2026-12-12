@@ -83,10 +83,14 @@ jobs:
       # The last check before anything is published: the APK must be signed, and by our key.
       - name: Check who signed the APK
         run: |
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          apksigner="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          [ -x "$apksigner" ] || apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          echo "apksigner: $apksigner"
           report="$("$apksigner" verify --verbose --print-certs --min-sdk-version 24 android/app/build/outputs/apk/release/app-release.apk)"
           echo "$report"
-          actual="$(printf '%s\n' "$report" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | tr -d ': ' | tr 'A-F' 'a-f')"
+          # Older apksigner prints "Signer #1 certificate SHA-256 digest: ...", newer ones "V2 Signer: certificate SHA-256 digest: ...".
+          # There can be one such line per signature scheme, so keep the distinct values: there must be exactly one, ours.
+          actual="$(printf '%s\n' "$report" | sed -n -E 's/^(Signer #[0-9]+ certificate|V[0-9.]+ Signer: certificate) SHA-256 digest: //p' | tr -d ': ' | tr 'A-F' 'a-f' | sort -u)"
           expected="$(tr -d ': \t\r\n' < android/signing-certificate.sha256 | tr 'A-F' 'a-f')"
           if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
             echo "::error::APK подписан не тем ключом (получено: ${actual:-ничего}, ожидалось: $expected). Публикация остановлена."
